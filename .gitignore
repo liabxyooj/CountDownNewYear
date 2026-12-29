@@ -1,0 +1,5 @@
+node_modules
+dist
+# 家族の写真は公開しない
+public/photos/
+.env*
