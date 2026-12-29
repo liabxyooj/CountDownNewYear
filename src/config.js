@@ -5,13 +5,16 @@ export const BUILT_IN = [
 ]
 export const builtInUrl = (name) => `./photos/${name}.jpg`
 
-// 背景 5 種類。night がないものは同じ絵を夜の色にして使う。dark は新年も暗めの空(明るい文字にする)
+// 背景 7 種類。night がないものは同じ絵を夜の色にして使う。dark は新年も暗めの空(明るい文字にする)。
+// focus は縦長の画面で切り抜くときの中心(0=左端、1=右端)
 export const BACKGROUNDS = [
   { id: 'fuji', name: 'ພູເຂົາໄຟຟູຈິ', day: './gen/dawn.jpg', night: './gen/night.jpg' },
   { id: 'mekong', name: 'ແມ່ນ້ຳຂອງ', day: './gen/mekong.jpg' },
   { id: 'sakura', name: 'ດອກຊາກຸຣະ', day: './gen/sakura.jpg' },
   { id: 'lantern', name: 'ໂຄມລອຍ', day: './gen/lantern.jpg', dark: true },
   { id: 'aurora', name: 'ແສງເໜືອ', day: './gen/aurora.jpg', dark: true },
+  { id: 'shibuya', name: 'ຊິບູຢະ ໂຕກຽວ', day: './gen/shibuya.jpg', dark: true },
+  { id: 'vientiane', name: 'ວຽງຈັນ', day: './gen/vientiane.jpg', focus: 0.8 },
 ]
 export const thumbUrl = (id) => `./gen/thumb-${id}.jpg`
 

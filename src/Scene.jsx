@@ -27,6 +27,7 @@ function Sky({ dawn, celebrate, background }) {
     for (const t of textures) t.colorSpace = THREE.SRGBColorSpace
     return {
       night: { value: night }, day: { value: day }, mixv: { value: dawn }, aspect: { value: 1 }, zoom: { value: 1 },
+      focus: { value: background.focus ?? 0.5 },
       // 夜の絵がない背景は、青く沈めて夜にする
       tint: { value: new THREE.Color().setRGB(...(background.night ? [1, 1, 1] : background.dark ? [0.45, 0.45, 0.6] : [0.13, 0.15, 0.36])) },
     }
@@ -50,11 +51,11 @@ function Sky({ dawn, celebrate, background }) {
         depthWrite={false}
         vertexShader="varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }"
         fragmentShader={`
-          uniform sampler2D night, day; uniform float mixv, aspect, zoom; uniform vec3 tint; varying vec2 vUv;
+          uniform sampler2D night, day; uniform float mixv, aspect, zoom, focus; uniform vec3 tint; varying vec2 vUv;
           void main(){
             float ia = 16./9.;
             vec2 s = aspect > ia ? vec2(1., ia/aspect) : vec2(aspect/ia, 1.);
-            vec2 uv = (vUv-.5)*s/zoom+.5;
+            vec2 uv = (vUv-.5)*s/zoom + vec2(clamp(focus, s.x*.5, 1.-s.x*.5), .5);
             // 光は地平線から上へ広がる
             float m = smoothstep(0., 1., clamp(mixv*1.6 - abs(uv.y-.38)*.9*(1.-mixv), 0., 1.));
             gl_FragColor = vec4(mix(texture2D(night,uv).rgb*tint, texture2D(day,uv).rgb*.92, m), 1.);
