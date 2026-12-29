@@ -4,7 +4,7 @@ import { NeutralToneMapping } from 'three'
 import Scene from './Scene.jsx'
 import Settings from './Settings.jsx'
 import Song from './Song.jsx'
-import { BACKGROUNDS, loadSettings, rollForward, saveSettings, yearOf, youtubeId } from './config.js'
+import { BACKGROUNDS, loadSettings, rollForward, saveSettings, yearOf } from './config.js'
 import { defaultPhotos, loadPhotos, savePhotos } from './photos.js'
 import { bell, tick, unlock } from './sound.js'
 
@@ -45,7 +45,6 @@ export default function App() {
   const celebrate = seconds === 0
   const message = celebrate ? settings.after : settings.before
   const soundOn = settings.sound && unlocked
-  const songId = youtubeId(settings.song)
 
   const last = useRef(seconds)
   useEffect(() => {
@@ -96,7 +95,7 @@ export default function App() {
         </Suspense>
       </Canvas>
 
-      {songId && <Song id={songId} visible={celebrate} playing={celebrate && soundOn} />}
+      <Song url={settings.song} active={celebrate} playing={celebrate && soundOn} />
 
       <div className="actions">
         <button onClick={toggleSound} aria-pressed={soundOn} className={soundOn ? '' : 'call'}>

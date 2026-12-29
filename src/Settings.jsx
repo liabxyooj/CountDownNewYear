@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BACKGROUNDS, defaults, thumbUrl, rollForward, withYear, yearOf, youtubeId } from './config.js'
+import { BACKGROUNDS, audioUrl, defaults, thumbUrl, rollForward, withYear, yearOf, youtubeId } from './config.js'
 import { defaultPhotos, importPhoto } from './photos.js'
 
 const MAX_PHOTOS = 16
@@ -56,7 +56,7 @@ export default function Settings({ open, settings, photos, onSave, onClose }) {
     const count = list.filter((p) => p.on).length
     if (!validYear(year)) return setError('ກະລຸນາໃສ່ປີເປັນຕົວເລກ 4 ໂຕ')
     if (Number.isNaN(new Date(form.target).getTime())) return setError('ກະລຸນາໃສ່ວັນ ແລະ ເວລາ')
-    if (form.song.trim() && !youtubeId(form.song)) return setError('ລິ້ງ YouTube ບໍ່ຖືກຕ້ອງ')
+    if (form.song.trim() && !youtubeId(form.song) && !audioUrl(form.song)) return setError('ລິ້ງເພງບໍ່ຖືກຕ້ອງ (ໃຊ້ລິ້ງ YouTube ຫຼື MP3)')
     if (count > MAX_PHOTOS) return setError(`ກະລຸນາເລືອກຮູບບໍ່ເກີນ ${MAX_PHOTOS} ຮູບ`)
     // 自動更新では、過ぎた年を選んでも次に来る年へ進む
     const target = form.auto ? rollForward(form.target) : form.target
@@ -103,7 +103,7 @@ export default function Settings({ open, settings, photos, onSave, onClose }) {
         </label>
 
         <label>
-          ເພງຕອນຮອດປີໃໝ່ (ລິ້ງ YouTube)
+          ເພງຕອນຮອດປີໃໝ່ (ລິ້ງ YouTube ຫຼື MP3) — ມີແຕ່ສຽງ
           <input type="url" value={form.song} onChange={set('song')} placeholder="https://www.youtube.com/watch?v=…" />
         </label>
 

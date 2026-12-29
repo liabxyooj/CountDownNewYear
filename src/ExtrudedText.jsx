@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 
-const FAMILY = `'Noto Serif Lao', 'Noto Serif', 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif`
+export const FAMILY = `'Noto Serif Lao', 'Noto Serif', 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif`
 const PX = 150
 const LAYERS = 18
 

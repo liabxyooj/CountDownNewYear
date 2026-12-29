@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { audioUrl, youtubeId } from './config.js'
 
 let api
 function loadApi() {
@@ -13,8 +14,36 @@ function loadApi() {
   return api
 }
 
-/** YouTube 公式プレーヤー。先に読み込んでおき、新年になったら再生する */
-export default function Song({ id, playing, visible }) {
+/** 新年になったら曲を流す。音だけを使い、映像は画面に出さない */
+export default function Song({ url, active, playing }) {
+  const id = youtubeId(url)
+  if (id) return <YouTubeSong id={id} visible={active} playing={playing} />
+  const src = audioUrl(url)
+  return src ? <FileSong src={src} active={active} playing={playing} /> : null
+}
+
+function Failed({ href }) {
+  return <a className="song-link" href={href} target="_blank" rel="noreferrer">ຫຼິ້ນເພງບໍ່ໄດ້ — ເປີດລິ້ງເພງ</a>
+}
+
+function FileSong({ src, active, playing }) {
+  const ref = useRef()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => setFailed(false), [src])
+  useEffect(() => {
+    if (playing) ref.current.play().catch(() => {})
+    else ref.current.pause()
+    if (!active) ref.current.currentTime = 0
+  }, [src, active, playing])
+  return (
+    <>
+      <audio ref={ref} src={src} loop preload="auto" onError={() => setFailed(true)} />
+      {failed && active && <Failed href={src} />}
+    </>
+  )
+}
+
+function YouTubeSong({ id, playing, visible }) {
   const host = useRef()
   const player = useRef()
   const [ready, setReady] = useState(false)
@@ -64,13 +93,9 @@ export default function Song({ id, playing, visible }) {
   }, [ready, visible, id])
 
   return (
-    <div className={`song ${visible ? 'on' : ''}`} inert={!visible}>
-      <div ref={host} className="song-player" hidden={failed} />
-      {failed && (
-        <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer">
-          ຫຼິ້ນເພງຢູ່ບ່ອນນີ້ບໍ່ໄດ້ — ເປີດໃນ YouTube
-        </a>
-      )}
-    </div>
+    <>
+      <div ref={host} className="song" inert aria-hidden="true" />
+      {failed && visible && <Failed href={`https://www.youtube.com/watch?v=${id}`} />}
+    </>
   )
 }

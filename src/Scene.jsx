@@ -142,9 +142,10 @@ function Countdown({ seconds, geos, portrait }) {
   ))
 }
 
-function Year({ year, geos, scale }) {
+function Year({ year, geos, scale, small, drop }) {
   const ref = useRef()
   const t = useRef(0)
+  const pose = useRef({ k: 0.5, y: drop })
   // 旧年で現れ、数字がめくれて新年になる
   const [shown, setShown] = useState(year - 1)
   useEffect(() => {
@@ -154,7 +155,12 @@ function Year({ year, geos, scale }) {
   useFrame((_, dt) => {
     t.current += dt
     const s = 1 - Math.exp(-t.current * 2.2)
-    ref.current.scale.setScalar(Math.max(0.001, s * scale))
+    // ひつじがいる間は小さく下に、文字になったら中央へ大きく
+    const p = pose.current
+    p.k = damp(p.k, small ? 0.5 : 1, 2.5, dt)
+    p.y = damp(p.y, small ? drop : 0, 2.5, dt)
+    ref.current.position.y = p.y
+    ref.current.scale.setScalar(Math.max(0.001, s * scale * p.k))
     ref.current.rotation.y = (1 - s) * Math.PI * 2 * SPEED + Math.sin(t.current * 0.6) * 0.16 * SPEED
   })
   return (
@@ -360,7 +366,15 @@ export default function Scene({ seconds, celebrate, message, signature, year, ph
   // 朝の明るい空では濃い文字にして読みやすさを保つ
   const ink = celebrate && !background.dark ? { color: '#6a1f4b', side: '#ffe3b8' } : {}
 
-  const Message = celebrate ? SimText : ExtrudedText
+  const [sheepOn, setSheepOn] = useState(true)
+  const messageProps = {
+    ...ink, text: message, size: message.includes('\n') ? 0.62 : 0.74, maxWidth: maxText,
+    position: [0, portrait ? 4.05 : 4.3, 0],
+  }
+  const signatureProps = {
+    ...ink, text: signature, size: 0.4, depth: 0.12, maxWidth: maxText,
+    position: [0, portrait ? -1.2 : 0.4, 0.4],
+  }
 
   // 残り 24 時間を切ると、地平線から少しずつ明るくなる
   const dawn = celebrate ? 1 : 0.35 * Math.max(0, 1 - seconds / 86400)
@@ -387,13 +401,24 @@ export default function Scene({ seconds, celebrate, message, signature, year, ph
       </Environment>
 
       <group ref={rig}>
-        <Message {...ink} key={message} text={message} size={message.includes('\n') ? 0.62 : 0.74} maxWidth={maxText} position={[0, portrait ? 4.05 : 4.3, 0]} />
+        {celebrate ? (
+          <SimText
+            message={messageProps}
+            signature={signatureProps}
+            sheep={{ y: portrait ? 2.1 : 3.35, scale: portrait ? Math.min(1.25, world * 0.23) : 1.3 }}
+            onSheep={setSheepOn}
+          />
+        ) : (
+          <>
+            <ExtrudedText {...messageProps} />
+            <ExtrudedText {...signatureProps} />
+          </>
+        )}
         <group position={[0, portrait ? 1.45 : 2.1, 0]} scale={fit}>
           {celebrate
-            ? <Year year={year} geos={geos} scale={portrait ? 1.3 : 2} />
+            ? <Year year={year} geos={geos} scale={portrait ? 1.3 : 2} small={sheepOn} drop={portrait ? -2 : -1.65} />
             : <Countdown seconds={seconds} geos={geos} portrait={portrait} />}
         </group>
-        <Message {...ink} text={signature} size={0.4} depth={0.12} maxWidth={maxText} position={[0, portrait ? -1.2 : 0.4, 0.4]} />
         {photos.length > 0 && (
           <Suspense fallback={null}>
             <Carousel photos={photos} radius={portrait ? 3.7 : 5.7} y={portrait ? -3.3 : -1.75} />

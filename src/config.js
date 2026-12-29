@@ -73,6 +73,16 @@ export function saveSettings(settings) {
   }
 }
 
+/** YouTube 以外は、音声ファイルを直接指す http(s) の URL として扱う */
+export function audioUrl(url) {
+  try {
+    const u = new URL(url.trim())
+    return /^https?:$/.test(u.protocol) && /\.(mp3|m4a|ogg|wav)$/i.test(u.pathname) ? u.href : null
+  } catch {
+    return null
+  }
+}
+
 /** YouTube の URL から動画 ID を取り出す。該当しなければ null */
 export function youtubeId(url) {
   try {
