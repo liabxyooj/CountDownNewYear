@@ -29,7 +29,9 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { background: #0d1233; color: var(--ink); font-family: var(--serif); line-height: 1.5; overflow: hidden; }
+/* スマホのアドレスバーの出入りに合わせる */
+@supports (height: 100dvh) { #root { height: 100dvh; } }
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; background: #0d1233; color: var(--ink); font-family: var(--serif); line-height: 1.5; overflow: hidden; }
 canvas { touch-action: none; }
 
 button, input, textarea { font: inherit; color: inherit; }
@@ -38,9 +40,18 @@ button { cursor: pointer; }
 
 .actions {
   position: fixed; z-index: 3;
-  bottom: max(20px, env(safe-area-inset-bottom)); right: 20px;
-  display: flex; gap: 10px;
+  bottom: max(20px, env(safe-area-inset-bottom)); right: max(20px, env(safe-area-inset-right));
+  display: flex; gap: 10px; transition: opacity .5s;
 }
+.actions.idle:not(:focus-within:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.actions .icon { display: grid; place-items: center; flex: none; width: 44px; padding: 0; }
+.hint {
+  position: fixed; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(340px, calc(100% - 32px)); padding: 20px; border-radius: 16px;
+  background: var(--cream); box-shadow: 0 24px 60px rgb(10 5 40 / .55); font-size: 15px;
+}
+.hint p { margin: 0 0 14px; }
+.hint button { display: block; min-height: 44px; margin-left: auto; padding: 0 18px; border: 0; border-radius: 10px; background: var(--plum); color: #fff; font-weight: 700; }
 .actions button {
   min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; white-space: nowrap;
   background: var(--cream); font-weight: 700; font-size: 14px;
@@ -106,7 +117,7 @@ legend { padding: 0; font-size: 13px; font-weight: 700; }
 
 /* 曲は音だけを使う。opacity: 0 だと描画が続いて 3D が極端に重くなるので visibility で隠す */
 .song { position: fixed; left: 0; bottom: 0; width: 200px; height: 200px; visibility: hidden; pointer-events: none; }
-.song-link { position: fixed; z-index: 1; left: 20px; bottom: 20px; padding: 12px 16px; border-radius: 12px; background: var(--cream); color: var(--ink); font-weight: 700; }
+.song-link { position: fixed; z-index: 3; left: 20px; bottom: max(20px, env(safe-area-inset-bottom)); border: 0; padding: 12px 16px; border-radius: 12px; background: var(--cream); color: var(--ink); font-weight: 700; }
 
 .actions .call { background: #ffd58c; }
 
@@ -119,8 +130,16 @@ legend { padding: 0; font-size: 13px; font-weight: 700; }
 @media (max-width: 600px) {
   .actions { gap: 6px !important; }
   .actions button { padding: 0 11px; font-size: 13px; }
+  .actions .icon { padding: 0; }
   .actions { top: max(14px, env(safe-area-inset-top)); bottom: auto; left: 12px; right: 12px; justify-content: center; }
   .stage { padding: 72px 14px 14px; align-items: flex-end; }
+}
+/* 横向きのスマホ */
+@media (max-height: 480px) and (min-width: 601px) {
+  .actions { gap: 6px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .actions button { padding: 0 10px; font-size: 12px; }
+  .actions .icon { padding: 0; }
+  .stage { padding: 10px 14px 66px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .panel, .stage.open .panel { transform: none; transition: none; }

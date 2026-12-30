@@ -34,6 +34,13 @@ export function tick(seconds) {
   tone(f * 2, { length: 0.35, gain: 0.07 })
 }
 
+/** 乾杯でジョッキが当たる音 */
+export function clink() {
+  if (ctx?.state !== 'running') return
+  for (const [f, length, gain] of [[2150, 0.9, 0.12], [3270, 0.7, 0.08], [4810, 0.45, 0.05], [6900, 0.2, 0.04]]) tone(f, { length, gain })
+  tone(2320, { at: 0.03, length: 0.7, gain: 0.07 })
+}
+
 /** 新年の瞬間の鐘と、上っていく和音 */
 export function bell() {
   if (ctx?.state !== 'running') return

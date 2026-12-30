@@ -9,7 +9,13 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import ExtrudedText from './ExtrudedText.jsx'
-import SimText from './SimText.jsx'
+import SimText, { LOOP } from './SimText.jsx'
+import Toast, { BEER_URL } from './Toast.jsx'
+import { PICTURE_URLS } from './zodiac.js'
+
+// 残り 10 秒で待たせないよう、先に読み込んでおく
+useTexture.preload(PICTURE_URLS)
+useTexture.preload(BEER_URL)
 
 const FONT_URL = './fonts/gentilis_bold.typeface.json'
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -125,38 +131,40 @@ function Unit({ value, label, geos, position }) {
   )
 }
 
-function Countdown({ seconds, geos, portrait }) {
+function Countdown({ seconds, geos, portrait, finale }) {
   const units = [
     [Math.floor(seconds / 86400), 'ວັນ'],
     [Math.floor(seconds / 3600) % 24, 'ຊົ່ວໂມງ'],
     [Math.floor(seconds / 60) % 60, 'ນາທີ'],
     [seconds % 60, 'ວິນາທີ'],
   ]
-  return units.map(([value, label], i) => (
+  // 最後の 10 秒は秒だけを大きく見せ、上に動物の場所をあける
+  return units.map(([value, label], i) => (!finale || i === 3) && (
     <Unit
       key={label}
       value={value}
       label={label}
       geos={geos}
-      position={portrait ? [(i % 2 - 0.5) * 2.7, i < 2 ? 1.3 : -1.3, 0] : [(i - 1.5) * 2.75, 0, 0]}
+      position={finale ? [0, 0, 0] : portrait ? [(i % 2 - 0.5) * 2.7, i < 2 ? 1.3 : -1.3, 0] : [(i - 1.5) * 2.75, 0, 0]}
     />
   ))
 }
 
-function Year({ year, geos, scale, small, drop }) {
+function Year({ year, geos, scale, small, drop, turned }) {
   const ref = useRef()
   const t = useRef(0)
   const pose = useRef({ k: 0.5, y: drop })
   // 旧年で現れ、数字がめくれて新年になる
   const [shown, setShown] = useState(year - 1)
   useEffect(() => {
-    const id = setTimeout(() => setShown(year), 1500)
+    if (!turned) return setShown(year - 1)
+    const id = setTimeout(() => setShown(year), 700)
     return () => clearTimeout(id)
-  }, [year])
+  }, [year, turned])
   useFrame((_, dt) => {
     t.current += dt
     const s = 1 - Math.exp(-t.current * 2.2)
-    // ひつじがいる間は小さく下に、文字になったら中央へ大きく
+    // 動物がいる間は小さく下に、文字になったら中央へ大きく
     const p = pose.current
     p.k = damp(p.k, small ? 0.5 : 1, 2.5, dt)
     p.y = damp(p.y, small ? drop : 0, 2.5, dt)
@@ -355,7 +363,7 @@ function Effects() {
   return null
 }
 
-export default function Scene({ seconds, celebrate, message, signature, year, photos, background }) {
+export default function Scene({ seconds, celebrate, before, after, signature, year, photos, background, onClink }) {
   const geos = useDigits()
   const { size } = useThree()
   const aspect = size.width / size.height
@@ -367,7 +375,32 @@ export default function Scene({ seconds, celebrate, message, signature, year, ph
   // 朝の明るい空では濃い文字にして読みやすさを保つ
   const ink = celebrate && !background.dark ? { color: '#6a1f4b', side: '#ffe3b8' } : {}
 
-  const [sheepOn, setSheepOn] = useState(true)
+  // 演出の時計。t = 0 が年の替わる瞬間、pass は何周目か
+  const finale = !celebrate && seconds <= 10
+  const live = celebrate || finale
+  const show = useRef({ t: -5, pass: 0, stage: 'off' })
+  const [turned, setTurned] = useState(false)
+  const [animalOn, setAnimalOn] = useState(true)
+  useFrame((_, dt) => {
+    const s = show.current
+    if (!live) {
+      s.stage = 'off'
+    } else if (s.stage === 'off') {
+      // 新年になってから開いた人にも、今年の動物が変わるところから見せる
+      Object.assign(s, { t: celebrate ? -4 : -seconds, pass: 0, stage: celebrate ? 'on' : 'finale' })
+    } else if (s.stage === 'finale' && celebrate) {
+      s.stage = 'on'
+      s.t = 0
+    } else {
+      s.t += Math.min(dt, 0.25)
+      if (s.stage === 'finale') s.t = Math.min(s.t, -0.01)
+      if (s.t >= LOOP) { s.t = 0; s.pass++ }
+    }
+    const now = s.stage === 'on' && (s.t >= 0 || s.pass > 0)
+    if (now !== turned) setTurned(now)
+  })
+
+  const message = live ? after : before
   const messageProps = {
     ...ink, text: message, size: message.includes('\n') ? 0.62 : 0.74, maxWidth: maxText,
     position: [0, portrait ? 4.05 : 4.3, 0],
@@ -402,13 +435,17 @@ export default function Scene({ seconds, celebrate, message, signature, year, ph
       </Environment>
 
       <group ref={rig}>
-        {celebrate ? (
-          <SimText
+        {live ? (
+          <Suspense fallback={null}><SimText
             message={messageProps}
             signature={signatureProps}
-            sheep={{ y: portrait ? 2.1 : 3.35, scale: portrait ? Math.min(1.25, world * 0.23) : 1.3 }}
-            onSheep={setSheepOn}
-          />
+            animal={portrait
+              ? { ground: 0.12, scale: Math.min(1.25, world * 0.23), width: world * 0.86, height: 4.4 }
+              : { ground: 1.23, scale: 1.3, width: world * 0.8, height: 4.2 }}
+            year={year}
+            show={show}
+            onAnimal={setAnimalOn}
+          /></Suspense>
         ) : (
           <>
             <ExtrudedText {...messageProps} />
@@ -417,9 +454,22 @@ export default function Scene({ seconds, celebrate, message, signature, year, ph
         )}
         <group position={[0, portrait ? 1.45 : 2.1, 0]} scale={fit}>
           {celebrate
-            ? <Year year={year} geos={geos} scale={portrait ? 1.3 : 2} small={sheepOn} drop={portrait ? -2 : -1.65} />
-            : <Countdown seconds={seconds} geos={geos} portrait={portrait} />}
+            ? <Year year={year} geos={geos} scale={portrait ? 1.3 : 2} small={animalOn} drop={portrait ? -2 : -1.65} turned={turned} />
+            : (
+              <group position-y={finale ? (portrait ? -2 : -1.65) : 0} scale={finale ? 0.68 : 1}>
+                <Countdown seconds={seconds} geos={geos} portrait={portrait} finale={finale} />
+              </group>
+            )}
         </group>
+        {live && (
+          <Suspense fallback={null}><Toast
+            show={show}
+            position={portrait ? [0, -2.5, 3.6] : [0, -1.6, 6.2]} // 写真の輪より手前
+            scale={portrait ? Math.min(0.95, world * 0.155) : 0.78}
+            reach={portrait ? 4 : 3 + world * 0.4}
+            onClink={onClink}
+          /></Suspense>
+        )}
         {photos.length > 0 && (
           <Suspense fallback={null}>
             <Carousel photos={photos} radius={portrait ? 3.7 : 5.7} y={portrait ? -3.3 : -1.75} />
